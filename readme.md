@@ -3,6 +3,9 @@
 >[!WARNING]
 >This is completely AI generated, apart from the readme. You have been warned.
 
+>{!NOTE]
+> This is very untested. There will be bugs all over the place. Do not fully trust the clanker with your boi
+>
 ## Introduction:
 
 When building cartridges, I was tiered of reflashing different software to them to test them working. When finding issues I flop back and forth and have now had enough of it. I need the functionality built into one ROM.
