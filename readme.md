@@ -3,7 +3,7 @@
 >[!WARNING]
 >This is completely AI generated, apart from the readme. You have been warned.
 
->{!NOTE]
+>[!NOTE]
 > This is very untested. There will be bugs all over the place. Do not fully trust the clanker with your boi
 >
 ## Introduction:
