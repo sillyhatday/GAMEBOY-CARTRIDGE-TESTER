@@ -42,9 +42,6 @@ Project benefits:
 
 Each test shows ✓ if it passed, or ✗ with a hex count of failed checks.
 
->[!NOTE]
->Screenshots are a bit rough looking but on the real hardware they look just fine. You'll never need to run in an emulator. Here the emulators memory was modified to trigger each fault.
-
 ### POWER ON
 Checks the mapper's state at power-on, before the test ROM has written anything to it. The state is captured the moment the ROM starts, so this result belongs to that power-on: re-running the tests shows the same capture, and a new power cycle gives a new one. Only run at normal speed (shows n/a on the double speed page).
 
@@ -54,7 +51,7 @@ RAM bank 0 at start: the first time RAM is enabled, before any bank is selected,
 
 The RAM checks compare against marker bytes saved on the previous boot, so on the very first boot only the ROM bank is checked. A CPLD mapper that relies on its reset line, or whose registers come up in a random state, is caught here.
 
-<img width="682" height="358" alt="00_power_on" src="https://github.com/user-attachments/assets/8e3d4259-7d7b-4d41-97d0-6cf24dd437d7" />
+<img width="682" height="358" alt="00_power_on" src="https://github.com/user-attachments/assets/c16b7548-d600-43a1-b475-4c340c855d05" />
 
 ### ROM BANKS
 Checks that all 128 ROM banks (2MB) can be selected and read. In the ROM, each high bank's number is written to `$4000`, its inverse at `$4001` and the number again at `$7FFF`.
@@ -63,7 +60,7 @@ To check for issues with stuck data lines, the values in ROM at `$4001` are inve
 if the extra address lines from the mapper are stuck or open. Any of these problems would return the wrong data value. Finally, reading data back from `7FFF` also checks the cartridge bus data lines as A0 to A13 will be high
 vs low at `$4000`.
 
-<img width="682" height="358" alt="01_rom_banks" src="https://github.com/user-attachments/assets/ad49f312-6e86-434b-a863-95bf88e21f54" />
+<img width="682" height="358" alt="01_rom_banks" src="https://github.com/user-attachments/assets/4b5efcab-416c-4da3-96c6-1e18071a710a" />
 
 ### ROM REG DEC (ROM register decode)
 Checks that the mapper decodes the MBC5 ROM registers correctly:
@@ -72,12 +69,12 @@ Checks that the mapper decodes the MBC5 ROM registers correctly:
 - **Writes other registers don't change the ROM bank:** writes to the RAM enable range (0000–1FFF) or the RAM bank range (4000–7FFF) must leave the ROM bank alone. This catches decoding errors on A12–A14. It would cause game crashes or save corruption.
 - **Bank 0 at 4000:** unlike MBC1, MBC5 lets bank 0 be mapped into the switchable window. Some CPLD mappers or flash carts might have lazy MBC5 implementation to improve MBC1 compatible games, at the cost of some MBC5 support. Different mapper mode detection tricks would pass this.
 
-<img width="682" height="358" alt="02_rom_regs" src="https://github.com/user-attachments/assets/93adca71-407b-40ed-a600-666cd74b9a87" />
+<img width="682" height="358" alt="02_rom_regs" src="https://github.com/user-attachments/assets/d99ceded-367b-4d1b-9744-74d1a46a0e25" />
 
 ### ROM ADDRESS
 Checks the CPU address lines A0-A13 between the cartridge connector and the flash. Uses unique data patterns to locate a bad address line. Shorted, stuck, open, etc. ROM BANK test can miss this in a lot of cases.
 
-<img width="682" height="358" alt="03_rom_addr" src="https://github.com/user-attachments/assets/876163eb-cb30-4bd6-8b22-13a90efd8c11" />
+<img width="682" height="358" alt="03_rom_addr" src="https://github.com/user-attachments/assets/122f6223-df71-41c1-ab2f-d5df2717cd1b" />
 
 ### RAM ENABLE
 Checks the save RAM enable register (0000–1FFF):
@@ -86,34 +83,34 @@ Checks the save RAM enable register (0000–1FFF):
 - Writes while RAM is disabled must never reach the RAM chip. The test writes to RAM while it should be disabled. RAM is re-enabled and checked to see if the data has changed. A failure here causes mass RAM corruption while writing ROM banks to the mapper.
 - Writing the ROM or RAM bank registers must not change the enable state.
 
-<img width="682" height="358" alt="04_ram_enable" src="https://github.com/user-attachments/assets/8c1d910f-5095-4e60-bc6f-6fc157fc685b" />
+<img width="682" height="358" alt="04_ram_enable" src="https://github.com/user-attachments/assets/061aa74c-6fd0-4529-8676-3f539311b0ca" />
 
 ### RAM BANKS
 Checks that the 32KB save RAM appears as 4 separate 8KB banks (32KB carts only). A unique marker is written to each bank and read back, wrong values could be bad mapper implementation or address/data lines stuck or open.
 It also checks that the bank register responds up to `$5FFF` as it should, and that banks 4–15 alias banks 0–3 (MBC5 can read up to 128KB of RAM in 16 banks, values should repeat every 4 banks for 32KB).
 
-<img width="682" height="358" alt="05_ram_banks" src="https://github.com/user-attachments/assets/203a7698-0b96-4a09-aa32-f1ad1f43267f" />
+<img width="682" height="358" alt="05_ram_banks" src="https://github.com/user-attachments/assets/3b1e00c8-ac92-4e97-b069-a6c72e40d3f2" />
 
 ## RAM ISOLATION
 Checks that nothing except a save RAM access reaches the save RAM. With RAM enabled, the test writes to the Game Boy's own work RAM ($D000), its echo ($F000) and every mapper register range, then checks the save RAM is unchanged in all 4 banks. The cartridge's /CS line is active for work RAM too, so a mapper whose RAM decode ignores A13 or A14 writes game variables straight into the save. That kind of fault corrupts saves quietly while games still seem to run.
 
-<img width="682" height="358" alt="06_isolation" src="https://github.com/user-attachments/assets/908a354c-40a1-4275-95a4-a050567b1a22" />
+<img width="682" height="358" alt="06_isolation" src="https://github.com/user-attachments/assets/240b5df7-c4f5-4acb-acc8-7f189dc6cedc" />
 
 ### RAM DATA
 Writes walking 1s (`01, 02, 04 … 80`) and walking 0s (`FE, FD, FB … 7F`) to RAM and reads them back. This isolates each data line D0–D7. It will report back the exact data line that may have a problem. Shorted, open, stuck, etc. Great to find soldering issues.
 
-<img width="682" height="358" alt="07_ram_data" src="https://github.com/user-attachments/assets/6089630a-bdd2-443c-a1ef-7db141e4d08d" />
+<img width="682" height="358" alt="07_ram_data" src="https://github.com/user-attachments/assets/5904b194-2731-41fb-a59b-1f17e37a4704" />
 
 ### RAM ADDRESS
 Checks RAM address lines A0-A12 in each bank, the same way as ROM ADDRESS: unique values at $AF80 and at that address with each single address bit flipped.
 
-<img width="682" height="358" alt="08_ram_addr" src="https://github.com/user-attachments/assets/574e1dd7-449c-42e9-b581-927b001143b7" />
+<img width="682" height="358" alt="08_ram_addr" src="https://github.com/user-attachments/assets/b5c87b5f-c5da-4d0b-85da-77bec1b0ef40" />
 
 ### RAM BYTES
 Writes and verifies every byte of all 4 banks. Each byte's value is derived from its own address and bank because a fixed pattern can't catch address faults.
 The full pass runs twice, with the pattern and then the inverse, so every bit of every cell in the RAM is tested as both 0 and 1. Great for testing Chinese FRAM chips.
 
-<img width="682" height="358" alt="09_ram_bytes" src="https://github.com/user-attachments/assets/a7081777-c11f-4a62-9c00-b438ccba4708" />
+<img width="682" height="358" alt="09_ram_bytes" src="https://github.com/user-attachments/assets/b7ae9850-1d34-4cf4-9921-4c888a5d2d84" />
 
 ### ROM/RAM MIX
 Only useful for mappers with a shared AA14 address line. This test alternates ROM and RAM reads using every combination: odd and even ROM bank with each setting of RAM bank bit 1.
@@ -121,7 +118,7 @@ It catches a line that switches too slowly or keeps the wrong value. ROM is acce
 A real MBC5 mapper has individual address lines to do this, so will always pass unless the chip is bad. This test alternates ROM and RAM reads using every combination: odd and even 
 ROM bank with each setting of RAM bank bit 1. It catches a line that switches too slowly or keeps the wrong value.
 
-<img width="682" height="358" alt="10_rom_ram" src="https://github.com/user-attachments/assets/5442dacd-6ce1-4bd7-a558-c05ebcb61e25" />
+<img width="682" height="358" alt="10_rom_ram" src="https://github.com/user-attachments/assets/1ee774cc-6dd5-42ed-be9e-99c4e29aea67" />
 
 ### BACK-TO-BACK
 In normal program code, the CPU fetches an instruction from ROM between RAM accesses. That gap gives FRAM time to recover between cycles. Unlike SRAM, FRAM needs its chip enable (/CE) to go high for a minimum time between accesses, known as the precharge.
@@ -134,19 +131,19 @@ It runs in all 4 banks. A failure here, with the earlier tests passing, points t
 
 These accesses are all made by the CPU itself.
 
-<img width="682" height="358" alt="11_back2back" src="https://github.com/user-attachments/assets/33b6cf22-ef0d-4ef4-a7c8-9644072d6675" />
+<img width="682" height="358" alt="11_back2back" src="https://github.com/user-attachments/assets/73fdc38a-0f3d-45c4-9d99-9e45e564c793" />
 
 ### RAM DMA
 This is similar to the previous test. This performs multiple multiple back to back reads from RAM using the sprite copier hardware. This is a real world test case where many games spend a lot of time copying sprite attribute data. 
 It uses the Game Boy's OAM DMA to copy 160 bytes from cart RAM, then checks the copy. This is the longest unbroken run of RAM reads the hardware can make. Games normally use OAM DMA to copy sprite data from work RAM every frame, but some copy from cart RAM, so this is a real-world case. Marginal FRAM or a slow mapper could be exposed here. On a cart that passes the other RAM tests, a failure points to timing; on an original cart with SRAM it points to bad hardware or damaged connections, such as solder breaks or corrosion.
 
-<img width="682" height="358" alt="12_ram_dma" src="https://github.com/user-attachments/assets/e5d41a58-59cd-4e17-a2ea-9dff1c59a9db" />
+<img width="682" height="358" alt="12_ram_dma" src="https://github.com/user-attachments/assets/66dfe340-384f-49f5-9f6a-512a95819404" />
 
 ### DOUBLE SPEED (GBC/GBA only)
 Switches the CPU to double speed, which halves every bus cycle and the time the flash, FRAM and CPLD have to respond. It then reruns ROM BANKS, RAM ALL BYTES, ROM/RAM MIX, BACK-TO-BACK and DMA FROM RAM.
 On a DMG or Pocket it shows `n/a`. It's the main timing-margin test, useful for slower parts such as the EPM7032S.
 
-<img width="682" height="358" alt="13_double_speed" src="https://github.com/user-attachments/assets/742345b1-06de-4c90-852b-c3c13516de01" />
+<img width="682" height="358" alt="13_double_speed" src="https://github.com/user-attachments/assets/c48bc68e-ef4e-4cbd-a9ff-f5927463321a" />
 
 ## Realistic Faults
 
@@ -156,19 +153,19 @@ In reality one fault is likely to cause many errors. Below are a few examples of
 
 Marginal components not up to spec with the speed rating. Factory reject (China FRAM), failing parts, bad mapper implementation, etc.
 
-<img width="682" height="358" alt="a_ram_d3" src="https://github.com/user-attachments/assets/1c5200b8-abb3-4346-b698-5dae9f84a4f2" />
+<img width="682" height="358" alt="c_slow_parts" src="https://github.com/user-attachments/assets/05aec5c5-f597-4d8d-a638-4b73486cb177" />
 
 ### Trace Held Low
 
 Specific to my CPLD based cartridges, if the RRA14 is held low all the time, this would be the expected result.
 
-<img width="682" height="358" alt="b_rra14_low" src="https://github.com/user-attachments/assets/86ec3b9c-68ef-4f41-bec1-2a774175c360" />
+<img width="682" height="358" alt="b_rra14_low" src="https://github.com/user-attachments/assets/2cd07758-e636-44eb-a271-4fa545d18b5d" />
 
 ### Data Line Held High
 
 Data line 3 is shorted to 5v or something else holding it high. Many many faults but RAM data shows suspected problem.
 
-<img width="682" height="358" alt="c_slow_parts" src="https://github.com/user-attachments/assets/f29f30d0-f7a3-4afb-a20a-0a8e071e7730" />
+<img width="682" height="358" alt="a_ram_d3" src="https://github.com/user-attachments/assets/84d7e1ff-be86-444a-bd68-0df292ca4192" />
 
 ## Software Versions Versions
 
